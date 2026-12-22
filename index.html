@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoadGuard AI — Urban Road Damage &amp; Geospatial Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="mode-banner" class="mode-banner"></div>
+
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="brand">
+        <div class="brand-icon">RG</div>
+        <div>
+          RoadGuard AI
+          <span class="brand-sub">Geospatial Road Damage Monitoring</span>
+        </div>
+      </a>
+      <div class="nav-links">
+        <a href="#how-it-works" class="btn btn-secondary btn-sm">How It Works</a>
+        <a href="citizen.html" class="btn btn-secondary btn-sm">Citizen Portal</a>
+        <a href="admin.html" class="btn btn-primary btn-sm">Admin Dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-badge">🛰 OpenStreetMap + Supabase + AI Priority &amp; Fake-Photo Detection</div>
+        <h1>Fix the <span>Highest-Risk Roads</span> First — Not Just First-Come.</h1>
+        <p>
+          Citizens upload road damage photos with live GPS coordinates. Our AI scanner automatically detects damage severity, flags <strong>fake or edited photos</strong>, ranks every issue by risk score, and plots them in color-coded priority layers on OpenStreetMap for municipal admins.
+        </p>
+        <div class="hero-features">
+          <div class="hero-feat">
+            <strong>🤖 AI Risk Prioritization</strong>
+            <span>Scores every photo 0–100 (High / Medium / Low) so urgent sinkholes &amp; deep potholes get fixed first.</span>
+          </div>
+          <div class="hero-feat">
+            <strong>🛡 Real vs. Fake Verification</strong>
+            <span>Checks EXIF metadata, GPS match, editing software, resolution &amp; duplicate hashes to block fake uploads.</span>
+          </div>
+          <div class="hero-feat">
+            <strong>🗺 Color-Coded OSM Map</strong>
+            <span>Live OpenStreetMap pins in Red (High), Amber (Medium), Green (Low), and Violet (Flagged Fake).</span>
+          </div>
+          <div class="hero-feat">
+            <strong>📊 Charts &amp; Dept Routing</strong>
+            <span>Bar graphs, analytics, department assignment &amp; live citizen status tracking end-to-end.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" data-tab="login">Sign In</button>
+          <button type="button" class="auth-tab" data-tab="signup">Citizen Sign Up</button>
+        </div>
+
+        <div id="auth-alert" class="alert" style="display:none;"></div>
+
+        <!-- Login Form -->
+        <form id="login-form">
+          <div class="form-group">
+            <label for="login-email">Email Address</label>
+            <input id="login-email" type="email" class="form-control" placeholder="you@example.com" required />
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" class="form-control" placeholder="Enter your password" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-btn">Sign In</button>
+          <p style="font-size:0.78rem; color:var(--text-light); margin:10px 0 0; text-align:center;">
+            In Demo Mode, any email with <code>admin</code> opens the Admin Dashboard.
+          </p>
+        </form>
+
+        <!-- Sign Up Form -->
+        <form id="signup-form" style="display:none;">
+          <div class="form-group">
+            <label for="signup-name">Full Name</label>
+            <input id="signup-name" type="text" class="form-control" placeholder="e.g. Suresh Reddy" required />
+          </div>
+          <div class="form-group">
+            <label for="signup-email">Email Address</label>
+            <input id="signup-email" type="email" class="form-control" placeholder="citizen@example.com" required />
+          </div>
+          <div class="form-group">
+            <label for="signup-password">Password</label>
+            <input id="signup-password" type="password" class="form-control" minlength="6" placeholder="Minimum 6 characters" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="signup-btn">Create Citizen Account</button>
+        </form>
+
+        <div class="demo-divider">Quick Instant Preview</div>
+        <div class="demo-grid">
+          <button type="button" class="btn btn-secondary" id="demo-citizen-btn">
+            👤 Try Citizen Portal
+          </button>
+          <button type="button" class="btn btn-secondary" id="demo-admin-btn">
+            🏛 Try Admin Map
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="section">
+    <div class="section-title">
+      <h2>How RoadGuard AI Works</h2>
+      <p>End-to-end geospatial road damage monitoring powered by AI prioritization and authenticity verification.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <h3>Upload Photo + GPS</h3>
+        <p>Logged-in citizens upload a road damage image and pin the exact GPS coordinates using OpenStreetMap.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <h3>AI Scan &amp; Authenticity</h3>
+        <p>Our AI scanner assigns High/Medium/Low priority and checks EXIF, GPS match, editing tags &amp; duplicate hashes for real vs. fake.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <h3>Map &amp; Analytics</h3>
+        <p>Admins inspect color-coded pins on OpenStreetMap alongside live Chart.js bar graphs and risk distribution charts.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">4</div>
+        <h3>Assign &amp; Resolve</h3>
+        <p>Admins verify real photos, assign work to the right department, and update status while citizens track progress live.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    RoadGuard AI — Urban Management &amp; Geospatial Road Damage Monitoring System • Built with HTML, CSS, JS, OpenStreetMap (Leaflet) &amp; Supabase.
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

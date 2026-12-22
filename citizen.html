@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Citizen Portal — RoadGuard AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="mode-banner" class="mode-banner"></div>
+
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="brand">
+        <div class="brand-icon">RG</div>
+        <div>
+          RoadGuard AI
+          <span class="brand-sub">Citizen Complaint Portal</span>
+        </div>
+      </a>
+      <div class="nav-links">
+        <a href="admin.html" class="btn btn-secondary btn-sm">Admin Dashboard</a>
+        <div class="nav-user">
+          <span id="user-name">Loading...</span>
+          <span class="role-chip">Citizen</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="logout-btn">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Report Road Damage</h1>
+        <p>Upload a photo with GPS location. Our AI bot scans severity, verifies authenticity (real vs. fake), and routes high-risk issues first.</p>
+      </div>
+      <div class="badge-row">
+        <span class="badge badge-high">● High Risk</span>
+        <span class="badge badge-medium">● Medium Risk</span>
+        <span class="badge badge-low">● Low Risk</span>
+      </div>
+    </div>
+
+    <div class="citizen-layout">
+      <!-- Left: Submit Complaint Form -->
+      <div class="card">
+        <div class="card-header">
+          <h2>📸 New Road Damage Complaint</h2>
+          <span class="badge badge-status">AI Auto-Scan Active</span>
+        </div>
+        <div class="card-body">
+          <form id="complaint-form">
+            <div class="form-group">
+              <label for="cmp-title">Issue Title *</label>
+              <input id="cmp-title" type="text" class="form-control" placeholder="e.g. Deep pothole near bus stop" required />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="cmp-type">Damage Category (optional — AI detects)</label>
+                <select id="cmp-type" class="form-control">
+                  <option value="">Let AI Auto-Detect</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="cmp-address">Road / Landmark Address</label>
+                <input id="cmp-address" type="text" class="form-control" placeholder="Auto-filled from map pin" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="cmp-desc">Description (mention depth, traffic, school/hospital nearby)</label>
+              <textarea id="cmp-desc" class="form-control" placeholder="Describe the road hazard to help AI score urgency accurately..."></textarea>
+            </div>
+
+            <!-- Photo Upload & AI Scanner -->
+            <div class="form-group">
+              <label>Upload Road Damage Photo *</label>
+              <div class="dropzone" id="dropzone">
+                <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none;" />
+                <div id="dropzone-placeholder">
+                  <div class="dropzone-icon">📷</div>
+                  <strong>Click to upload or drag &amp; drop a photo</strong>
+                  <div style="font-size:0.8rem; color:var(--text-light); margin-top:4px;">
+                    JPG / PNG • AI checks damage priority, EXIF camera tags, GPS match &amp; duplicates
+                  </div>
+                </div>
+                <img id="photo-preview" class="preview" style="display:none;" alt="Uploaded road damage preview" />
+                <div id="photo-meta" style="font-size:0.78rem; color:var(--text-muted);"></div>
+              </div>
+
+              <div id="ai-scanning" class="scanning-box" style="display:none;">
+                <div class="spinner"></div>
+                <span>AI Bot scanning road damage severity &amp; verifying photo authenticity (Real vs. Fake)...</span>
+              </div>
+
+              <div id="ai-result" style="display:none;"></div>
+            </div>
+
+            <!-- GPS Location Picker on OpenStreetMap -->
+            <div class="form-group">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; flex-wrap:wrap;">
+                <label style="margin:0;">GPS Location (OpenStreetMap) *</label>
+                <button type="button" class="btn btn-secondary btn-sm" id="locate-btn">📍 Use My GPS</button>
+              </div>
+              <div id="picker-map" class="map-box picker"></div>
+              <div class="form-row" style="margin-top:8px;">
+                <input id="cmp-lat" type="number" step="any" class="form-control" placeholder="Latitude" required />
+                <input id="cmp-lng" type="number" step="any" class="form-control" placeholder="Longitude" required />
+              </div>
+              <div style="font-size:0.76rem; color:var(--text-light); margin-top:4px;">
+                Tip: Click anywhere on the map or drag the marker to pinpoint exact road damage coordinates.
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg" id="submit-btn">
+              🚀 Submit Complaint to Municipal Admin
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Right: My Complaints Status Tracker -->
+      <div class="card">
+        <div class="card-header">
+          <h2>📋 My Complaints (<span id="my-count">0</span>)</h2>
+          <select id="my-filter" class="form-control" style="width:auto; padding:5px 10px; font-size:0.82rem;">
+            <option value="">All Statuses</option>
+            <option value="Submitted">Submitted</option>
+            <option value="AI Verified">AI Verified</option>
+            <option value="Assigned">Assigned</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+        <div class="card-body">
+          <div id="my-complaints-list" class="complaint-list">
+            <div class="empty-state">Loading your complaints...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    RoadGuard AI — Citizen Portal • Powered by OpenStreetMap &amp; Supabase
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/ai-scanner.js"></script>
+  <script src="js/citizen.js"></script>
+</body>
+</html>

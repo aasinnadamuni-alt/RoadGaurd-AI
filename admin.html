@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Geospatial Dashboard — RoadGuard AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="mode-banner" class="mode-banner"></div>
+
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="brand">
+        <div class="brand-icon">RG</div>
+        <div>
+          RoadGuard AI
+          <span class="brand-sub">Admin Geospatial Command Center</span>
+        </div>
+      </a>
+      <div class="nav-links">
+        <a href="citizen.html" class="btn btn-secondary btn-sm">Citizen Portal</a>
+        <button type="button" class="btn btn-secondary btn-sm" id="export-csv-btn">⬇ Export CSV</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="reset-demo-btn" style="display:none;">↺ Reset Demo</button>
+        <div class="nav-user">
+          <span id="user-name">Admin</span>
+          <span class="role-chip admin">Admin</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="logout-btn">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Geospatial Road Damage Monitoring</h1>
+        <p>Issues are automatically sorted by <strong>AI Risk Priority</strong> and checked for <strong>Real vs. Fake</strong> photo authenticity before department dispatch.</p>
+      </div>
+      <div class="map-legend">
+        <span><i class="legend-dot" style="background:#ef4444;"></i>High Risk</span>
+        <span><i class="legend-dot" style="background:#f59e0b;"></i>Medium Risk</span>
+        <span><i class="legend-dot" style="background:#10b981;"></i>Low Risk</span>
+        <span><i class="legend-dot" style="background:#7c3aed;"></i>Suspected / Fake</span>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Reports</div>
+        <div class="kpi-value" id="kpi-total">0</div>
+        <div class="kpi-sub">All road damage complaints</div>
+      </div>
+      <div class="kpi-card high">
+        <div class="kpi-label">High Risk</div>
+        <div class="kpi-value" id="kpi-high" style="color:var(--high);">0</div>
+        <div class="kpi-sub">Solve first (score ≥ 72)</div>
+      </div>
+      <div class="kpi-card medium">
+        <div class="kpi-label">Medium Risk</div>
+        <div class="kpi-value" id="kpi-medium" style="color:#d97706;">0</div>
+        <div class="kpi-sub">Moderate severity (46–71)</div>
+      </div>
+      <div class="kpi-card low">
+        <div class="kpi-label">Low Risk</div>
+        <div class="kpi-value" id="kpi-low" style="color:#059669;">0</div>
+        <div class="kpi-sub">Routine maintenance (&lt; 46)</div>
+      </div>
+      <div class="kpi-card fake">
+        <div class="kpi-label">Flagged Fake</div>
+        <div class="kpi-value" id="kpi-fake" style="color:var(--fake);">0</div>
+        <div class="kpi-sub">Needs photo verification</div>
+      </div>
+      <div class="kpi-card resolved">
+        <div class="kpi-label">Resolved Rate</div>
+        <div class="kpi-value" id="kpi-resolved" style="color:#0284c7;">0%</div>
+        <div class="kpi-sub" id="kpi-resolved-sub">0 completed</div>
+      </div>
+    </section>
+
+    <!-- Map + Priority Queue -->
+    <section class="admin-map-row">
+      <div class="card">
+        <div class="card-header">
+          <h2>🗺 Live OpenStreetMap Risk Layers</h2>
+          <button type="button" class="btn btn-secondary btn-sm" id="fit-map-btn">Fit All Pins</button>
+        </div>
+        <div class="card-body" style="padding:14px;">
+          <div id="admin-map" class="map-box"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>🚨 Solve-First Priority Queue</h2>
+          <span class="badge badge-high">By AI Score</span>
+        </div>
+        <div class="card-body" style="padding:14px;">
+          <div id="priority-queue" class="queue-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Charts & Bar Graphs -->
+    <section class="charts-grid">
+      <div class="card">
+        <div class="card-header"><h3>Risk Priority Distribution</h3></div>
+        <div class="card-body"><div class="chart-wrap"><canvas id="chart-priority"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Complaints by Damage Type</h3></div>
+        <div class="card-body"><div class="chart-wrap"><canvas id="chart-type"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Real vs. Fake Photo Audit</h3></div>
+        <div class="card-body"><div class="chart-wrap"><canvas id="chart-auth"></canvas></div></div>
+      </div>
+    </section>
+
+    <section class="charts-grid bottom">
+      <div class="card">
+        <div class="card-header"><h3>Department Workload</h3></div>
+        <div class="card-body"><div class="chart-wrap"><canvas id="chart-dept"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Resolution Status Breakdown</h3></div>
+        <div class="card-body"><div class="chart-wrap"><canvas id="chart-status"></canvas></div></div>
+      </div>
+    </section>
+
+    <!-- Prioritized Complaints Table -->
+    <section class="card">
+      <div class="card-header">
+        <h2>📋 All Road Damage Complaints (Sorted by AI Priority)</h2>
+        <div class="filter-bar">
+          <input id="f-search" type="text" class="form-control" placeholder="Search ID, road, citizen..." />
+          <select id="f-priority" class="form-control">
+            <option value="">All Risks</option>
+            <option value="High">High Risk</option>
+            <option value="Medium">Medium Risk</option>
+            <option value="Low">Low Risk</option>
+          </select>
+          <select id="f-auth" class="form-control">
+            <option value="">All Photos</option>
+            <option value="real">Real / Verified</option>
+            <option value="flagged">Suspicious / Fake</option>
+          </select>
+          <select id="f-status" class="form-control">
+            <option value="">All Statuses</option>
+            <option value="Submitted">Submitted</option>
+            <option value="AI Verified">AI Verified</option>
+            <option value="Assigned">Assigned</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+          <select id="f-dept" class="form-control">
+            <option value="">All Departments</option>
+            <option value="unassigned">Unassigned</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Photo</th>
+              <th>ID &amp; Issue</th>
+              <th>AI Priority</th>
+              <th>Photo Check</th>
+              <th>Department</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="complaints-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Manage Complaint Modal -->
+  <div class="modal-backdrop" id="manage-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="m-title">Inspect &amp; Manage Complaint</h3>
+        <button type="button" class="modal-close" id="m-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-grid">
+          <!-- Left: Photo & AI Forensics -->
+          <div>
+            <img id="m-photo" class="modal-photo" alt="Uploaded road damage" />
+            <div class="badge-row" style="margin-top:10px;" id="m-badges"></div>
+            <p id="m-summary" style="font-size:0.83rem; color:var(--text-muted); margin:10px 0;"></p>
+            <div style="font-size:0.8rem; font-weight:700; margin-top:10px;">Real vs. Fake Authenticity Checks</div>
+            <ul id="m-checks" class="check-list"></ul>
+          </div>
+
+          <!-- Right: Admin Actions -->
+          <div>
+            <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:10px; padding:12px; font-size:0.83rem; margin-bottom:14px;">
+              <div><strong>Tracking ID:</strong> <span id="m-code"></span></div>
+              <div><strong>Citizen:</strong> <span id="m-citizen"></span></div>
+              <div><strong>Damage Type:</strong> <span id="m-type"></span></div>
+              <div><strong>Location:</strong> <span id="m-address"></span></div>
+              <div><strong>Coordinates:</strong> <span id="m-coords"></span></div>
+              <div><strong>Reported:</strong> <span id="m-date"></span></div>
+            </div>
+
+            <div class="form-group">
+              <label>Quick Photo Verification (Real vs. Fake)</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-success btn-sm" id="m-verify-real">✓ Verify Real Photo</button>
+                <button type="button" class="btn btn-danger btn-sm" id="m-mark-fake">⚠ Mark Fake &amp; Reject</button>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="m-priority">Priority Override</label>
+                <select id="m-priority" class="form-control">
+                  <option value="High">High Risk</option>
+                  <option value="Medium">Medium Risk</option>
+                  <option value="Low">Low Risk</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="m-auth">Authenticity Verdict</label>
+                <select id="m-auth" class="form-control">
+                  <option value="Real">Real</option>
+                  <option value="Verified Real">Verified Real</option>
+                  <option value="Suspicious">Suspicious</option>
+                  <option value="Likely Fake">Likely Fake</option>
+                  <option value="Confirmed Fake">Confirmed Fake</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="m-dept">Assign Department</label>
+                <select id="m-dept" class="form-control"></select>
+              </div>
+              <div class="form-group">
+                <label for="m-status">Complaint Status</label>
+                <select id="m-status" class="form-control">
+                  <option value="Submitted">Submitted</option>
+                  <option value="AI Verified">AI Verified</option>
+                  <option value="Assigned">Assigned</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Resolved">Resolved</option>
+                  <option value="Rejected">Rejected</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="m-remarks">Admin / Department Remarks</label>
+              <textarea id="m-remarks" class="form-control" placeholder="Add action taken, crew dispatched, or reason for rejection..."></textarea>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block" id="m-save">💾 Save Updates &amp; Notify Citizen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    RoadGuard AI — Admin Geospatial Command Center • Powered by OpenStreetMap, Chart.js &amp; Supabase
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
